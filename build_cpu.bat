@@ -26,7 +26,9 @@ echo This should be much faster than the GPU build (Torch ~250MB)...
     --hidden-import=wx._core --hidden-import=wx._windows --hidden-import=wx.lib.agw ^
     --hidden-import=wx.lib.pubsub --hidden-import=wx.lib.scrolledpanel ^
     --hidden-import=neuralop --hidden-import=neuralop.models --hidden-import=neuralop.models.fno --hidden-import=einops ^
+    --hidden-import=samplerate --hidden-import=resampy --hidden-import=soxr ^
     --collect-all wx --collect-all audio_separator --collect-all neuralop ^
+    --collect-all samplerate --collect-all resampy --collect-all soxr ^
     --add-data "i18n;i18n" --add-data "ffmpeg_bin;ffmpeg_bin" ^
     --name "Music separator CPU" ^
     main.py

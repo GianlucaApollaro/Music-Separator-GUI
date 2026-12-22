@@ -1,6 +1,6 @@
 ===============================================================================
                        MUSIC SEPARATOR - MANUAL DE USUARIO                       
-                       MANUAL EN ESPAÑOL (ES) - v1.9
+                       MANUAL EN ESPAÑOL (ES) - v2.0
 ===============================================================================
 
 Bienvenido a Music separator, una potente herramienta de separacion de audio 
@@ -29,8 +29,48 @@ macOS (Apple Silicon M1/M2/M3/M4):
 - NOTA: FFmpeg está incluido. Si tienes problemas de permisos, consulta el 
   README para instrucciones del comando 'xattr'.
 
-2. NOVEDADES en la v1.9
+2. NOVEDADES en la v2.0
 -------------------------------------------------------------------------------
+- Controles Avanzados de Calidad / Inferencia (GUI y CLI):
+  * Override de Overlap (Auto / 2 / 4 / 8 / 16): fuerza la superposición de ventanas
+    en modelos RoFormer/MDXC sin tener que editar manualmente los archivos .yaml.
+  * TTA (Test-Time Augmentation): promedia múltiples pasadas en memoria (original,
+    fase invertida y canales L/R intercambiados) usando separate_numpy() de
+    audio-separator 0.49.1 para stems más limpios (compatible con Chunking).
+  * Pitch Shift (-2 a +2 semitonos): desplazamiento temporal durante la inferencia (+1/+2 sube
+    en el análisis para voces graves, -1/-2 baja para voces agudas, luego restaura el tono original).
+    Consejo: úsalo en modelos individuales o preajustes vocales cortos; en preajustes largos
+    multi-instrumento (como Ultimate Stems de 8 pasos) déjalo en 0 (Off), ya que cada paso
+    RoFormer/MDX23C realiza su propio ciclo de remuestreo ida y vuelta.
+  * Pre-procesado De-Limit (opcional): ejecuta BS-Roformer Delimit antes de la separación
+    para reducir el limiting agresivo y restaurar la dinámica en pistas muy comprimidas
+    (trabaja en 32-bit float; se omite automáticamente si Delimit ya es el modelo único).
+  * Nuevas opciones CLI: --overlap, --tta, --pitch-shift, --delimit.
+- 26 Nuevos Modelos de IA en el Catálogo:
+  * Nueva categoría "Wind, Brass & Woodwind Models" (14 modelos ligeros de 74 MB
+    extraídos de MVSep Mega 53-Stem con stem complementario 'other'): Vientos (Wind),
+    Metales (Brass), Maderas (Woodwind), Saxofón, Trompeta, Trombón, Flauta, Clarinete,
+    Trompa, Oboe, Fagot, Tuba, Armónica y Acordeón.
+  * Preajuste Ultimate Stems + Cuerdas, Vientos, Guitarras y Batería (8 Pasos): añadido el paso
+    de Vientos (_Winds) sobre la base instrumental sin voces y la separación de guitarras en
+    Acústica (_Acoustic_Guitar) y Eléctrica (_Electric_Guitar), conservando también _Guitar combinada.
+  * Guitarra Solista vs Rítmica (MelBand Roformer por listra92) + Guitarra Acústica y Eléctrica
+    (BS-Roformer MVSep 53-Stem) con los preajustes "Guitarra Solista / Rítmica (4 Pistas)"
+    y "Guitarra Acústica / Eléctrica (4 Pistas)".
+  * Mono -> Stereo Stereoizer Alpha 1 (por gilliaan) en "Experimental & Restoration":
+    convierte grabaciones mono en estéreo combinando automáticamente Left + Right
+    en un único archivo Stereo listo para escuchar.
+  * Serie instrumental xlancer (Orchestra v2, Keyboards, Percussion v2, Synth v2),
+    DeEffect v1 Beta (gilliaan), BS-Roformer 6-Stem Logic Style, SCNet XL Jazz 4-Stem
+    y BS-Roformer Speech Isolation (alicen).
+- Motor Actualizado a audio-separator 0.49.1: Separación en memoria (separate_numpy),
+  reutilización de modelos Demucs en lotes, descargas verificadas por SHA-256 y carga
+  segura de checkpoints.
+- Búsqueda de Modelos Reparada y Mejorada: Corregido el temporizador de búsqueda en
+  ModelTreePicker, añadida búsqueda multipalabra y por categoría, y manejo accesible
+  del foco para NVDA, JAWS y VoiceOver.
+
+NOVEDADES en la v1.9:
 - 10 Nuevos Modelos de IA en el Catálogo:
   * BS-Roformer BowedStrings v2 (Gilliaan): nuevo modelo de alta precisión para cuerdas frotadas.
   * BS-Roformer Drums v1 (Gilliaan): modelo BS-Roformer dedicado a la extracción de batería.

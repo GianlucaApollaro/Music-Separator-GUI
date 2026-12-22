@@ -72,12 +72,14 @@ class ModelTreePicker(wx.Panel):
 
         # ── Search row ────────────────────────────────────────────────────────
         search_row = wx.BoxSizer(wx.HORIZONTAL)
-        self._lbl_search = wx.StaticText(self, label=i18n.tr("model_search"))
+        search_label = i18n.tr("model_search")
+        self._lbl_search = wx.StaticText(self, label=search_label)
         search_row.Add(
             self._lbl_search,
             flag=wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, border=5,
         )
         self.search = wx.TextCtrl(self)
+        self.search.SetName(search_label)
         search_row.Add(self.search, proportion=1, flag=wx.EXPAND)
         outer.Add(search_row, flag=wx.EXPAND | wx.BOTTOM, border=3)
 
@@ -111,6 +113,7 @@ class ModelTreePicker(wx.Panel):
             self.tree.Bind(wx.EVT_TREE_SEL_CHANGED, self._on_sel_changed)
 
         self.search.Bind(wx.EVT_TEXT, self._on_search)
+        self.Bind(wx.EVT_WINDOW_DESTROY, self._on_destroy)
 
     # ------------------------------------------------------------------
     # Public API
@@ -119,7 +122,7 @@ class ModelTreePicker(wx.Panel):
         """Feed category-grouped display names and rebuild the picker."""
         self._categories = categories
         self._programmatic_update = True
-        self._rebuild_control(self._value)
+        self._rebuild_control(self._value, self.search.GetValue())
         self._programmatic_update = False
 
     def GetValue(self) -> str:
@@ -160,12 +163,22 @@ class ModelTreePicker(wx.Panel):
 
     def UpdateSearchLabel(self):
         """Refresh the search label text after a language change."""
-        self._lbl_search.SetLabel(i18n.tr("model_search"))
+        search_label = i18n.tr("model_search")
+        self._lbl_search.SetLabel(search_label)
+        self.search.SetName(search_label)
         self.Layout()
 
     # ------------------------------------------------------------------
     # Rebuild logic
     # ------------------------------------------------------------------
+    @staticmethod
+    def _matches_filter(category: str, display_name: str, tokens: list) -> bool:
+        """Return True if all whitespace-separated tokens match category or model name."""
+        if not tokens:
+            return True
+        haystack = f"{category} {display_name}".lower()
+        return all(tok in haystack for tok in tokens)
+
     def _rebuild_control(self, current_value: str, filter_text: str = ""):
         """Dispatch rebuild based on the current platform control."""
         if self._is_mac:
@@ -177,12 +190,12 @@ class ModelTreePicker(wx.Panel):
         """Rebuild the flat ListBox applying an optional filter."""
         self.list_box.Clear()
 
-        filter_lower = filter_text.strip().lower()
+        tokens = filter_text.strip().lower().split()
         items_to_add = []
 
         for category, models in self._categories.items():
             for display_name in models:
-                if filter_lower and filter_lower not in display_name.lower():
+                if not self._matches_filter(category, display_name, tokens):
                     continue
                 # Format: [Category] Model Name
                 item_text = f"[{category}] {display_name}"
@@ -204,7 +217,7 @@ class ModelTreePicker(wx.Panel):
         self.tree.DeleteAllItems()
         root = self.tree.AddRoot("Models")
 
-        filter_lower = filter_text.strip().lower()
+        tokens = filter_text.strip().lower().split()
         item_to_select = None
         first_leaf = None
 
@@ -213,8 +226,8 @@ class ModelTreePicker(wx.Panel):
 
         for category, models in self._categories.items():
             visible = models
-            if filter_lower:
-                visible = [m for m in models if filter_lower in m.lower()]
+            if tokens:
+                visible = [m for m in models if self._matches_filter(category, m, tokens)]
             if not visible:
                 continue
 
@@ -234,13 +247,13 @@ class ModelTreePicker(wx.Panel):
 
             # Expand: Favorites always; the category containing the current
             # model; and every visible category when a filter is active.
-            if category == "Favorites" or cat_has_current or filter_lower:
+            if category == "Favorites" or cat_has_current or tokens:
                 self.tree.Expand(cat_item)
 
         if item_to_select:
             self.tree.SelectItem(item_to_select)
             self.tree.EnsureVisible(item_to_select)
-        elif first_leaf and filter_lower:
+        elif first_leaf and tokens:
             self.tree.EnsureVisible(first_leaf)
 
     # ------------------------------------------------------------------
@@ -289,14 +302,28 @@ class ModelTreePicker(wx.Panel):
         self._search_timer.StartOnce(250)
         event.Skip()
 
-    def _on_search_timer(self):
-        """Filter the picker; return focus to the search field.
+    def _on_search_timer(self, event=None):
+        """Filter the picker and restore focus only if the user is still in the search field."""
+        if not self or not self.search:
+            return
+        had_focus = (self.FindFocus() is self.search)
+        cursor_pos = self.search.GetInsertionPoint() if had_focus else None
 
-        Selection shifts might steal focus on Windows, so we restore it
-        to the search TextCtrl after every rebuild.
-        """
         self._programmatic_update = True
-        self._rebuild_control(self._value, self.search.GetValue())
-        self._programmatic_update = False
-        wx.CallAfter(self.search.SetFocus)
-        wx.CallAfter(self.search.SetInsertionPointEnd)
+        try:
+            self._rebuild_control(self._value, self.search.GetValue())
+        finally:
+            self._programmatic_update = False
+
+        if had_focus and self.FindFocus() is not self.search:
+            def _restore_focus():
+                if self and self.search:
+                    self.search.SetFocus()
+                    if cursor_pos is not None:
+                        self.search.SetInsertionPoint(cursor_pos)
+            wx.CallAfter(_restore_focus)
+
+    def _on_destroy(self, event):
+        if getattr(self, "_search_timer", None) and self._search_timer.IsRunning():
+            self._search_timer.Stop()
+        event.Skip()

@@ -14,6 +14,7 @@ class PresetManager:
         "preset_ultimate_drums",
         "preset_chorus_hq",
         "preset_guitar_specialist",
+        "preset_guitar_acoustic_electric",
         "preset_crowd_live",
         "preset_vocal_rvc",
         "preset_only_drums",
@@ -80,12 +81,18 @@ class PresetManager:
             "model_1": "gilliaan_bsroformer_bowedstrings_v2.ckpt",
             "model_2": "bs_roformer_karaoke_frazer_becruily.ckpt",
             "model_3": "mel_band_roformer_becruily_deux.ckpt",
-            "model_4": "BS-Roformer-SW.ckpt",
-            "model_5": "MDX23C-DrumSep-aufr33-jarredou.ckpt",
+            "model_4": "bs_mega_53stem_wind_mvsep.ckpt",
+            "model_5": "BS-Roformer-SW.ckpt",
+            "model_6": "MDX23C-DrumSep-aufr33-jarredou.ckpt",
+            "model_7": "bs_mega_53stem_acoustic-guitar_mvsep.ckpt",
+            "model_8": "bs_mega_53stem_electric-guitar_mvsep.ckpt",
             "pass_stem": "other",
             "pass_stem_2": "instrumental",
             "pass_stem_3": "instrumental",
-            "pass_stem_4": "drums",
+            "pass_stem_4": "other",
+            "pass_stem_5": "drums",
+            "m7_source": "step_5:guitar",
+            "m8_source": "step_5:guitar",
             "m1_gain_db": -3.0,
             "m1_rename_map": {
                 "strings": "_Strings",
@@ -96,16 +103,20 @@ class PresetManager:
             "m3_rename_map": {
                 "vocals": "_Backing"
             },
-            "m4_keep_pass_stem_name": "_Drums_Stereo", # Keep the stereo drums too
             "m4_rename_map": {
+                "wind": "_Winds",
+                "other": None
+            },
+            "m5_keep_pass_stem_name": "_Drums_Stereo", # Keep the stereo drums too
+            "m5_rename_map": {
                 "bass": "_Bass",
                 "piano": "_Piano",
-                "guitar": "_Guitar",
+                "guitar": "_Guitar", # Keep the combined guitar stem too (cached for steps 7 & 8)
                 "other": "_Other",
                 "drums": "_Drums_Stereo",
                 "vocals": "_Extra"
             },
-            "m5_rename_map": {
+            "m6_rename_map": {
                 "kick": "_Kick",
                 "snare": "_Snare",
                 "hi-hat": "_Hi-Hat",
@@ -114,6 +125,14 @@ class PresetManager:
                 "toms": "_Toms",
                 "tom-toms": "_Toms",
                 "other": "_Drums_Other"
+            },
+            "m7_rename_map": {
+                "acoustic-guitar": "_Acoustic_Guitar",
+                "other": None
+            },
+            "m8_rename_map": {
+                "electric-guitar": "_Electric_Guitar",
+                "other": None
             },
             "post_mix": [
                 {
@@ -129,17 +148,66 @@ class PresetManager:
             ]
         },
         "preset_guitar_specialist": {
-            "name": "Guitar Extraction (3 Stems)",
+            "name": "Guitar Lead / Rhythm Split (4 Stems)",
             "type": "chain",
             "model_1": "mel_band_roformer_becruily_deux.ckpt",
-            "model_2": "mel_band_roformer_guitar_becruily.ckpt",
+            "model_2": "BS-Roformer-SW.ckpt",
+            "model_3": "mbr_lead_rhythm_guitar_listra92.ckpt",
             "pass_stem": "instrumental",
+            "pass_stem_2": "guitar",
             "m1_keep_name": "_Vocals",
             "m2_rename_map": {
-                "guitar": "_Guitar",
-                "other": "_Other",
-                "no guitar": "_Other"
-            }
+                "drums": "_Tmp_Drums",
+                "bass": "_Tmp_Bass",
+                "piano": "_Tmp_Piano",
+                "other": "_Tmp_Other",
+                "vocals": "_Tmp_Vocals"
+            },
+            "m3_rename_map": {
+                "lead": "_Guitar_Lead",
+                "rhythm": "_Guitar_Rhythm"
+            },
+            "post_mix": [
+                {
+                    "stems": ["_Tmp_Drums", "_Tmp_Bass", "_Tmp_Piano", "_Tmp_Other", "_Tmp_Vocals"],
+                    "output": "_Other",
+                    "delete_sources": ["_Tmp_Drums", "_Tmp_Bass", "_Tmp_Piano", "_Tmp_Other", "_Tmp_Vocals"]
+                }
+            ]
+        },
+        "preset_guitar_acoustic_electric": {
+            "name": "Guitar Acoustic / Electric Split (4 Stems)",
+            "type": "chain",
+            "model_1": "mel_band_roformer_becruily_deux.ckpt",
+            "model_2": "BS-Roformer-SW.ckpt",
+            "model_3": "bs_mega_53stem_acoustic-guitar_mvsep.ckpt",
+            "model_4": "bs_mega_53stem_electric-guitar_mvsep.ckpt",
+            "pass_stem": "instrumental",
+            "pass_stem_2": "guitar",
+            "m4_source": "step_2:guitar",
+            "m1_keep_name": "_Vocals",
+            "m2_rename_map": {
+                "drums": "_Tmp_Drums",
+                "bass": "_Tmp_Bass",
+                "piano": "_Tmp_Piano",
+                "other": "_Tmp_Other",
+                "vocals": "_Tmp_Vocals"
+            },
+            "m3_rename_map": {
+                "acoustic-guitar": "_Acoustic_Guitar",
+                "other": None
+            },
+            "m4_rename_map": {
+                "electric-guitar": "_Electric_Guitar",
+                "other": None
+            },
+            "post_mix": [
+                {
+                    "stems": ["_Tmp_Drums", "_Tmp_Bass", "_Tmp_Piano", "_Tmp_Other", "_Tmp_Vocals"],
+                    "output": "_Other",
+                    "delete_sources": ["_Tmp_Drums", "_Tmp_Bass", "_Tmp_Piano", "_Tmp_Other", "_Tmp_Vocals"]
+                }
+            ]
         },
         "preset_crowd_live": {
             "type": "chain",

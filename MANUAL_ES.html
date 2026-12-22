@@ -209,7 +209,7 @@
     <div class="container">
         <header>
             <h1>Music Separator</h1>
-            <p>Manual de Usuario - v1.9</p>
+            <p>Manual de Usuario - v2.0</p>
         </header>
 
         <div class="download-box">
@@ -222,7 +222,7 @@
             <h3>Índice de Contenidos</h3>
             <ul class="index-list">
                 <li><a href="#installation">1. Instalación</a></li>
-                <li><a href="#new-features">2. Novedades en la v1.9</a></li>
+                <li><a href="#new-features">2. Novedades en la v2.0</a></li>
                 <li><a href="#basic-usage">3. Uso Básico (Modelo Único)</a></li>
                 <li><a href="#ensemble">4. Native Ensemble</a></li>
                 <li><a href="#presets">5. Preajustes en Cadena y Personalizados</a></li>
@@ -265,8 +265,18 @@
         </section>
 
         <section id="new-features">
-            <h2>2. Novedades en la v1.9 <span class="badge">Nuevo</span></h2>
+            <h2>2. Novedades en la v2.0 <span class="badge">Nuevo</span></h2>
             <div class="card">
+                <ul>
+                    <li><strong>Controles Avanzados de Calidad / Inferencia (GUI y CLI):</strong> Añadidos controles accesibles para <strong>Override de Overlap</strong> (<code>Auto / 2 / 4 / 8 / 16</code>), <strong>TTA (Test-Time Augmentation)</strong> en memoria con <code>separate_numpy()</code> (con respaldo compatible con Chunking), <strong>Pitch Shift</strong> (<code>-2 .. +2</code> semitonos; <code>+</code> sube durante el análisis, <code>-</code> baja y luego restaura el tono original; <em>recomendado en modelos individuales o preajustes vocales cortos — en preajustes largos como Ultimate Stems de 8 pasos conviene dejarlo en <code>0</code> porque cada paso RoFormer/MDX23C realiza su propio ciclo de remuestreo ida y vuelta</em>) y <strong>Pre-procesado De-Limit</strong> opcional (<code>becruily_delimit.ckpt</code> en 32-bit float para pistas <em>brickwalled</em>), disponibles también en CLI (<code>--overlap</code>, <code>--tta</code>, <code>--pitch-shift</code>, <code>--delimit</code>).</li>
+                    <li><strong>Nueva Categoría de Vientos ("Wind, Brass &amp; Woodwind Models" — 14 Modelos) y Preajuste Ultimate Stems de 8 Pasos:</strong> Integrados los 14 modelos ligeros de 74 MB extraídos de MVSep Mega 53-Stem con stem complementario <code>other</code> (Wind, Brass, Woodwind, Saxophone, Trumpet, Trombone, Flute, Clarinet, French Horn, Oboe, Bassoon, Tuba, Harmonica, Accordion), y actualizado <strong>Ultimate Stems + Cuerdas, Vientos, Guitarras y Batería</strong> con extracción de <code>_Winds</code> sobre la base sin voces y separación de guitarras en <code>_Acoustic_Guitar</code> y <code>_Electric_Guitar</code> conservando también la pista <code>_Guitar</code> combinada.</li>
+                    <li><strong>Guitarras Solista/Rítmica y Acústica/Eléctrica:</strong> Añadidos <code>mbr_lead_rhythm_guitar_listra92.ckpt</code>, <code>bs_mega_53stem_acoustic-guitar_mvsep.ckpt</code> y <code>bs_mega_53stem_electric-guitar_mvsep.ckpt</code>, junto a los preajustes <strong>Guitarra Solista / Rítmica (4 Pistas)</strong> y <strong>Guitarra Acústica / Eléctrica (4 Pistas)</strong>.</li>
+                    <li><strong>Mono → Stereo Stereoizer Alpha 1 (por gilliaan):</strong> Adaptador mono automático y combinación de canales <code>Left + Right</code> en un único archivo <code>Stereo</code> listo para escuchar.</li>
+                    <li><strong>Más Modelos Nuevos v2.0:</strong> Serie instrumental <code>xlancer</code> (Orchestra v2, Keyboards, Percussion v2, Synth v2), <code>DeEffect v1 Beta</code> (gilliaan), <code>BS-Roformer 6-Stem Logic Style</code>, <code>SCNet XL Jazz 4-Stem</code> y <code>BS-Roformer Speech Isolation</code> (alicen).</li>
+                    <li><strong>Motor Actualizado (<code>audio-separator 0.49.1</code>):</strong> Separación en memoria <code>separate_numpy()</code>, reutilización de Demucs en lotes, descargas verificadas por SHA-256 y carga segura de checkpoints.</li>
+                    <li><strong>Búsqueda de Modelos Reparada y Mejorada:</strong> Corregido el temporizador de búsqueda en <code>ModelTreePicker</code>, búsqueda multipalabra y por categoría, y foco accesible en NVDA, JAWS y VoiceOver.</li>
+                </ul>
+                <p>Características introducidas en la versión v1.9:</p>
                 <ul>
                     <li><strong>10 Nuevos Modelos de IA en el Catálogo:</strong> Integrados <code>BS-Roformer BowedStrings v2</code> y <code>Drums v1</code> (Gilliaan), <code>BS-Roformer Leap</code> y <code>Leap Xe</code> Vocals/Instrumental (Unwa), <code>Mel-Band RoFormer Invert Clean</code> y <code>BS-Roformer Delimit</code> (Becruily), y <code>SCNet XL v5</code> y <code>SCNet XL IHF Masked</code> (ZFTurbo).</li>
                     <li><strong>Preajuste Ultimate Stems + Drum Split Actualizado:</strong> El Paso 1 ahora utiliza <code>BS-Roformer BowedStrings v2</code> para una extracción de cuerdas más limpia y precisa.</li>

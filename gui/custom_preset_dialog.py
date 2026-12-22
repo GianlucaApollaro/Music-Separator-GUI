@@ -44,6 +44,7 @@ class CustomPresetDialog(wx.Dialog):
         # --- Preset Name ---
         lbl_name = wx.StaticText(scroll_win, label=self.i18n.tr("preset_name_label"))
         self.txt_name = wx.TextCtrl(scroll_win)
+        self.txt_name.SetName(self.i18n.tr("preset_name_label"))
         
         scroll_sizer.Add(lbl_name, flag=wx.LEFT | wx.RIGHT | wx.TOP, border=15)
         scroll_sizer.Add(self.txt_name, flag=wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, border=15)
@@ -54,6 +55,7 @@ class CustomPresetDialog(wx.Dialog):
             self.i18n.tr("preset_type_single"),
             self.i18n.tr("preset_type_chain")
         ])
+        self.cb_type.SetName(self.i18n.tr("preset_type_label"))
         self.cb_type.SetSelection(0)
         self.cb_type.Bind(wx.EVT_CHOICE, self.on_type_change)
         
@@ -120,6 +122,7 @@ class CustomPresetDialog(wx.Dialog):
         
         self.lbl_mix_target = wx.StaticText(self.panel_single, label=self.i18n.tr("preset_mix_remaining_label"))
         self.txt_mix_target = wx.TextCtrl(self.panel_single, value="_No_Drums")
+        self.txt_mix_target.SetName(self.i18n.tr("preset_mix_remaining_label"))
         self.lbl_mix_target.Disable()
         self.txt_mix_target.Disable()
         

@@ -1,5 +1,5 @@
 wxpython
-audio-separator[gpu]
+audio-separator[gpu]>=0.49.1,<0.50
 requests
 packaging
 neuraloperator==1.0.2

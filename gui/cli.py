@@ -161,46 +161,41 @@ def resolve_preset(preset_name: str) -> Tuple[Optional[str], Optional[dict]]:
 
 
 def ensure_model_downloaded(model_manager: ModelManager, model_filename: str, quiet: bool = False) -> bool:
-    """Checks if the model is downloaded; if not, downloads it with a progress indicator."""
+    """Checks if the model is downloaded; if not, downloads it (and its YAML config if any)."""
     if not model_filename:
         return True
-        
+
     local_path = os.path.join(model_manager.models_dir, model_filename)
     if os.path.exists(local_path):
         return True
 
-    file_info = model_manager.downloadable_models_by_file.get(model_filename)
-    if not file_info:
-        # Check aliases or downloadable_models
-        for _, data in model_manager.downloadable_models.items():
-            if data.get("file") == model_filename:
-                file_info = data
-                break
-                
-    if not file_info or not file_info.get("download_url"):
-        if os.path.exists(local_path):
-            return True
-        print(f"[ERROR] Model '{model_filename}' not found locally in {model_manager.models_dir} and no download URL is available.")
-        return False
+    last_pct = {"val": -1}
 
-    url = file_info["download_url"]
-    if not quiet:
-        print(f"Downloading model '{model_filename}' from {url}...")
+    def _log_cb(msg):
+        if not quiet:
+            print(msg, end="" if msg.endswith("\n") else "\n")
 
     def _dl_hook(bytes_so_far, total_size):
-        if not quiet and total_size > 0:
+        if not quiet and total_size > 0 and sys.stdout.isatty():
             percent = int((bytes_so_far / total_size) * 100)
-            if sys.stdout.isatty():
+            if percent != last_pct["val"]:
+                last_pct["val"] = percent
                 sys.stdout.write(f"\rDownloading: {percent}% ({bytes_so_far // (1024*1024)}MB / {total_size // (1024*1024)}MB)")
                 sys.stdout.flush()
 
     try:
-        download_file(url, local_path, overwrite=True, progress_callback=_dl_hook)
-        if not quiet and sys.stdout.isatty():
+        resolved = model_manager.resolve_and_download(model_filename, _log_cb, _dl_hook)
+        if not quiet and sys.stdout.isatty() and last_pct["val"] >= 0:
             sys.stdout.write("\n")
             sys.stdout.flush()
-        print(f"[SUCCESS] Model '{model_filename}' downloaded successfully.")
-        return True
+        if resolved:
+            if not quiet:
+                print(f"[SUCCESS] Model '{resolved}' is ready.")
+            return True
+        if os.path.exists(local_path):
+            return True
+        print(f"[ERROR] Model '{model_filename}' not found locally in {model_manager.models_dir} and could not be downloaded.")
+        return False
     except Exception as e:
         print(f"[ERROR] Failed to download model '{model_filename}': {e}")
         return False
@@ -259,6 +254,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--gpu", action="store_true", default=None, help="Force GPU acceleration (CUDA on Windows/Linux, MPS on Apple Silicon)")
     parser.add_argument("--cpu", action="store_true", default=None, help="Force CPU-only processing")
     parser.add_argument("--chunk-duration", type=int, default=None, help="Process audio in chunks of N seconds (reduces memory usage)")
+    parser.add_argument("--overlap", type=int, choices=[2, 4, 8, 16], default=None, help="Override MDXC/RoFormer inference overlap (2, 4, 8, 16; default: Auto from model YAML)")
+    parser.add_argument("--tta", action="store_true", help="Enable Test-Time Augmentation for higher quality (~2-3x slower)")
+    parser.add_argument("--pitch-shift", type=int, choices=[-2, -1, 0, 1, 2], default=0, help="Semitone pitch shift during MDXC/RoFormer inference (-2 to +2; + raises during analysis, - lowers, then restores original pitch; default: 0)")
+    parser.add_argument("--delimit", action="store_true", help="Pre-process input audio with BS-Roformer Delimit to restore dynamics on brickwalled tracks")
     parser.add_argument("--preview", choices=["first", "final"], default=None, help="Process only a 30-second preview ('first' or 'final' 30 seconds)")
     parser.add_argument("-q", "--quiet", action="store_true", help="Minimize terminal output (only print errors and results)")
 
@@ -419,6 +418,22 @@ def run_cli(args_list: Optional[List[str]] = None) -> int:
             if not ensure_model_downloaded(model_manager, m, quiet=args.quiet):
                 return 1
 
+    # Ensure Delimit model (ckpt + yaml) is available when --delimit is requested
+    if args.delimit:
+        is_delimit_only = (
+            not preset_config
+            and not model_2
+            and os.path.basename(model_1 or "").lower() == "becruily_delimit.ckpt"
+        )
+        if not is_delimit_only:
+            def _dl_log(msg):
+                if not args.quiet:
+                    print(msg, end="" if msg.endswith("\n") else "\n")
+            dm = model_manager.resolve_and_download("becruily_delimit.ckpt", _dl_log, lambda c, t: None)
+            if not dm:
+                print("[ERROR] Failed to download 'becruily_delimit.ckpt' for --delimit pre-processing.")
+                return 1
+
     # Hardware selection
     use_gpu = True
     if args.cpu:
@@ -485,7 +500,11 @@ def run_cli(args_list: Optional[List[str]] = None) -> int:
         on_progress=progress_tracker.on_progress,
         on_log=progress_tracker.on_log,
         on_done=_on_done,
-        model_context=context
+        model_context=context,
+        overlap_override=args.overlap,
+        enable_tta=args.tta,
+        pitch_shift=args.pitch_shift,
+        enable_delimit=args.delimit
     )
 
     # Start worker and handle Ctrl+C cleanly

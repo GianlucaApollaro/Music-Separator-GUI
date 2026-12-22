@@ -1,5 +1,5 @@
 wxpython
-audio-separator
+audio-separator>=0.49.1,<0.50
 audioread
 onnxruntime
 requests

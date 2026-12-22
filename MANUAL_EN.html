@@ -209,7 +209,7 @@
     <div class="container">
         <header>
             <h1>Music Separator</h1>
-            <p>User Manual - v1.9</p>
+            <p>User Manual - v2.0</p>
         </header>
 
         <div class="download-box">
@@ -222,7 +222,7 @@
             <h3>Table of Contents</h3>
             <ul class="index-list">
                 <li><a href="#installation">1. Installation</a></li>
-                <li><a href="#new-features">2. What's New in v1.9</a></li>
+                <li><a href="#new-features">2. What's New in v2.0</a></li>
                 <li><a href="#basic-usage">3. Basic Usage (Single Model)</a></li>
                 <li><a href="#ensemble">4. Native Ensemble</a></li>
                 <li><a href="#presets">5. Chained Presets &amp; Custom Presets</a></li>
@@ -265,8 +265,18 @@
         </section>
 
         <section id="new-features">
-            <h2>2. What's New in v1.9 <span class="badge">New</span></h2>
+            <h2>2. What's New in v2.0 <span class="badge">New</span></h2>
             <div class="card">
+                <ul>
+                    <li><strong>Advanced Quality / Inference Controls (GUI &amp; CLI):</strong> Added accessible controls for <strong>Overlap Override</strong> (<code>Auto / 2 / 4 / 8 / 16</code>), in-memory <strong>TTA (Test-Time Augmentation)</strong> via <code>separate_numpy()</code> (with chunk-safe fallback), <strong>Pitch Shift</strong> (<code>-2 .. +2</code> semitones; <code>+</code> raises during analysis, <code>-</code> lowers, then restores original pitch; <em>recommended on single models or short vocal presets — keep at <code>0</code> on long presets like 8-Pass Ultimate Stems since every RoFormer/MDX23C pass runs its own shift-in/shift-out resampling cycle</em>), and optional <strong>Pre-processing De-Limit</strong> (<code>becruily_delimit.ckpt</code> in 32-bit float for brickwalled tracks), also available in CLI (<code>--overlap</code>, <code>--tta</code>, <code>--pitch-shift</code>, <code>--delimit</code>).</li>
+                    <li><strong>New "Wind, Brass &amp; Woodwind Models" Category (14 Models) &amp; 8-Pass Ultimate Stems Preset:</strong> Integrated all 14 lightweight 74 MB single-stem repacks from MVSep Mega 53-Stem with complementary <code>other</code> stem (Wind, Brass, Woodwind, Saxophone, Trumpet, Trombone, Flute, Clarinet, French Horn, Oboe, Bassoon, Tuba, Harmonica, Accordion), and upgraded <strong>Ultimate Stems + Strings, Winds, Guitars &amp; Drum Split</strong> with a vocal-safe <code>_Winds</code> pass plus Acoustic/Electric guitar splitting (<code>_Acoustic_Guitar</code> and <code>_Electric_Guitar</code>) while keeping the combined <code>_Guitar</code> stem.</li>
+                    <li><strong>Lead/Rhythm &amp; Acoustic/Electric Guitar Presets:</strong> Added <code>mbr_lead_rhythm_guitar_listra92.ckpt</code>, <code>bs_mega_53stem_acoustic-guitar_mvsep.ckpt</code>, and <code>bs_mega_53stem_electric-guitar_mvsep.ckpt</code>, powering <strong>Guitar Lead / Rhythm Split (4 Stems)</strong> and <strong>Guitar Acoustic / Electric Split (4 Stems)</strong>.</li>
+                    <li><strong>Mono → Stereo Stereoizer Alpha 1 (by gilliaan):</strong> Automatic mono-input adapter and L+R merging into a single ready-to-play <code>Stereo</code> WAV file.</li>
+                    <li><strong>More New v2.0 Models:</strong> <code>xlancer</code> instrument suite (Orchestra v2, Keyboards, Percussion v2, Synth v2), <code>DeEffect v1 Beta</code> (gilliaan), <code>BS-Roformer 6-Stem Logic Style</code>, <code>SCNet XL Jazz 4-Stem</code>, and <code>BS-Roformer Speech Isolation</code> (alicen).</li>
+                    <li><strong>Upgraded Engine (<code>audio-separator 0.49.1</code>):</strong> In-memory <code>separate_numpy()</code>, cached Demucs model reuse across batch tracks, SHA-256 verified downloads, and safer checkpoint loading.</li>
+                    <li><strong>Model Search Fixed &amp; Enhanced:</strong> Fixed the search debounce timer bug in <code>ModelTreePicker</code>, added multi-word and category search matching, and improved keyboard/screen-reader focus handling.</li>
+                </ul>
+                <p>Features introduced in v1.9:</p>
                 <ul>
                     <li><strong>10 New AI Models Added to the Catalog:</strong> Integrated <code>BS-Roformer BowedStrings v2</code> &amp; <code>Drums v1</code> (Gilliaan), <code>BS-Roformer Leap</code> &amp; <code>Leap Xe</code> Vocals/Instrumental (Unwa), <code>Mel-Band RoFormer Invert Clean</code> &amp; <code>BS-Roformer Delimit</code> (Becruily), and <code>SCNet XL v5</code> &amp; <code>SCNet XL IHF Masked</code> (ZFTurbo).</li>
                     <li><strong>Upgraded Ultimate Stems + Drum Split Preset:</strong> Pass 1 now uses <code>BS-Roformer BowedStrings v2</code> for cleaner, higher-precision bowed strings extraction.</li>

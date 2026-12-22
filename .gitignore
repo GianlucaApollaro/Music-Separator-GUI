@@ -85,6 +85,7 @@ graphify-out/
 # Test Environment
 venv_test/
 test_inworld/
+test_deformer/
 install_test.bat
 run_test.bat
 venv_baseline_versions.txt

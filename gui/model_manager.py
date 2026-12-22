@@ -104,14 +104,44 @@ class ModelManager:
             "Multi-Stem Models": [
                 "bs_roformer_multistem.safetensors",
                 "mvsep_mega_model_bs_roformer_53_stems_v1.ckpt",
+                "bs_logic_6stem.ckpt",
+                "scnet_xl_jazz_4stem_jorisvaneyghen.ckpt",
                 "model_scnet_ep_36_sdr_10.0891.ckpt",
                 "model_scnet_masked_ep_111_sdr_9.8286.ckpt"
+            ],
+            "Wind, Brass & Woodwind Models": [
+                "bs_mega_53stem_wind_mvsep.ckpt",
+                "bs_mega_53stem_brass_mvsep.ckpt",
+                "bs_mega_53stem_woodwind_mvsep.ckpt",
+                "bs_mega_53stem_saxophone_mvsep.ckpt",
+                "bs_mega_53stem_trumpet_mvsep.ckpt",
+                "bs_mega_53stem_trombone_mvsep.ckpt",
+                "bs_mega_53stem_flute_mvsep.ckpt",
+                "bs_mega_53stem_clarinet_mvsep.ckpt",
+                "bs_mega_53stem_french-horn_mvsep.ckpt",
+                "bs_mega_53stem_oboe_mvsep.ckpt",
+                "bs_mega_53stem_bassoon_mvsep.ckpt",
+                "bs_mega_53stem_tuba_mvsep.ckpt",
+                "bs_mega_53stem_harmonica_mvsep.ckpt",
+                "bs_mega_53stem_accordion_mvsep.ckpt"
             ],
             "Specialized Instrument Models": [
                 "gilliaan_bowedstrings_bs_v1.ckpt",
                 "gilliaan_bsroformer_bowedstrings_v2.ckpt",
                 "model_bs_roformer_ep_1_sdr_4.9869_fixed.ckpt",
-                "mel_band_roformer_guitar_becruily.ckpt"
+                "mel_band_roformer_guitar_becruily.ckpt",
+                "mbr_lead_rhythm_guitar_listra92.ckpt",
+                "bs_mega_53stem_acoustic-guitar_mvsep.ckpt",
+                "bs_mega_53stem_electric-guitar_mvsep.ckpt",
+                "bs_orch2_xlancer.ckpt",
+                "bs_keys_xlancer.ckpt",
+                "bs_perc2_xlancer.ckpt",
+                "bs_syn2_xlancer.ckpt"
+            ],
+            "Experimental & Restoration": [
+                "gilliaan_melroformer_stereoizer_alpha1.ckpt",
+                "gilliaan_bsroformer_deeffect_v1beta.ckpt",
+                "bs_speech_alicen.ckpt"
             ],
             "Duet & Vocal Separation": [
                 "model_mel_band_roformer_ep_0_sdr_7.9319_fixed.ckpt"
@@ -591,6 +621,97 @@ class ModelManager:
         }
         self.downloadable_models["SCNet Model: SCNet Masked XL IHF | (by ZFTurbo)"] = scnet_masked_ihf_info
         self.downloadable_models_by_file["model_scnet_masked_ep_111_sdr_9.8286.ckpt"] = scnet_masked_ihf_info
+
+        # -----------------------------------------------------------------------
+        # Wind, Brass & Woodwind Single-Stem Repacks (MVSep Mega 53-Stem v1)
+        # -----------------------------------------------------------------------
+        _mega53_v1_base = "https://huggingface.co/noblebarkrr/BS-Roformer-MVSep-Mega-53-stems/resolve/main/v1/"
+        _wind_specs = [
+            ("wind", "Wind All (Brass + Woodwind)", ["wind", "fiati"]),
+            ("brass", "Brass Section (Trumpet/Trombone/Horn/Tuba)", ["brass", "ottoni"]),
+            ("woodwind", "Woodwind Section (Flute/Clarinet/Oboe/Sax)", ["woodwind", "legni"]),
+            ("saxophone", "Saxophone", ["saxophone", "sax"]),
+            ("trumpet", "Trumpet", ["trumpet", "tromba"]),
+            ("trombone", "Trombone", ["trombone"]),
+            ("flute", "Flute", ["flute", "flauto"]),
+            ("clarinet", "Clarinet", ["clarinet", "clarinetto"]),
+            ("french-horn", "French Horn", ["french_horn", "french-horn", "corno"]),
+            ("oboe", "Oboe", ["oboe"]),
+            ("bassoon", "Bassoon", ["bassoon", "fagotto"]),
+            ("tuba", "Tuba", ["tuba"]),
+            ("harmonica", "Harmonica", ["harmonica", "armonica"]),
+            ("accordion", "Accordion", ["accordion", "fisarmonica"]),
+            ("acoustic-guitar", "Acoustic Guitar", ["acoustic_guitar", "acoustic-guitar", "chitarra_acustica"]),
+            ("electric-guitar", "Electric Guitar", ["electric_guitar", "electric-guitar", "chitarra_elettrica"]),
+        ]
+        for _stem_id, _label, _aliases in _wind_specs:
+            _ckpt = f"bs_mega_53stem_{_stem_id}_mvsep.ckpt"
+            _cfg = f"bs_mega_53stem_{_stem_id}_mvsep_config.yaml"
+            _info = {
+                _ckpt: _mega53_v1_base + _ckpt,
+                _cfg: _mega53_v1_base + _cfg,
+            }
+            self.downloadable_models[f"Roformer Model: BS-Roformer {_label} | (MVSep 53-Stem)"] = _info
+            self.downloadable_models_by_file[_ckpt] = _info
+            for _al in _aliases:
+                self.downloadable_aliases[_al] = _info
+
+        # -----------------------------------------------------------------------
+        # Specialized Instrument, Experimental & Multi-Stem v2.0 Models
+        # -----------------------------------------------------------------------
+        _mvsepless_bs = "https://huggingface.co/noblebarkrr/mvsepless_resources/resolve/main/bs_roformer/"
+        _mvsepless_mbr = "https://huggingface.co/noblebarkrr/mvsepless_resources/resolve/main/mel_band_roformer/"
+        _mvsepless_scnet = "https://huggingface.co/noblebarkrr/mvsepless_resources/resolve/main/scnet/"
+
+        lead_rhythm_info = {
+            "mbr_lead_rhythm_guitar_listra92.ckpt": _mvsepless_mbr + "mbr_lead_rhythm_guitar_listra92.ckpt",
+            "mbr_lead_rhythm_guitar_listra92_config.yaml": _mvsepless_mbr + "mbr_lead_rhythm_guitar_listra92_config.yaml",
+        }
+        self.downloadable_models["Roformer Model: MelBand Roformer Lead/Rhythm Guitar | (by listra92)"] = lead_rhythm_info
+        self.downloadable_models_by_file["mbr_lead_rhythm_guitar_listra92.ckpt"] = lead_rhythm_info
+        self.downloadable_aliases["lead_rhythm_guitar"] = lead_rhythm_info
+
+        _stereoizer_base = "https://huggingface.co/gilliaan/Stereoize-Models/resolve/main/MelbandRoformer/"
+        stereoizer_info = {
+            "gilliaan_melroformer_stereoizer_alpha1.ckpt": _stereoizer_base + "gilliaan_melroformer_stereoizer_alpha1.ckpt",
+            "gilliaan_melroformer_stereoizer_alpha1.yaml": _stereoizer_base + "gilliaan_melroformer_stereoizer_alpha1.yaml",
+        }
+        self.downloadable_models["Roformer Model: MelBand Roformer Mono-to-Stereo Alpha 1 | (by gilliaan)"] = stereoizer_info
+        self.downloadable_models_by_file["gilliaan_melroformer_stereoizer_alpha1.ckpt"] = stereoizer_info
+        self.downloadable_aliases["stereoizer"] = stereoizer_info
+        self.downloadable_aliases["mono_to_stereo"] = stereoizer_info
+
+        gilliaan_deeffect_info = {
+            "gilliaan_bsroformer_deeffect_v1beta.ckpt": _gilliaan_base + "DeEffect/BandSplitRoformer/gilliaan_bsroformer_deeffect_v1beta.ckpt",
+            "gilliaan_bsroformer_deeffect_v1beta.yaml": _gilliaan_base + "DeEffect/BandSplitRoformer/gilliaan_bsroformer_deeffect_v1beta.yaml",
+        }
+        self.downloadable_models["Roformer Model: BS-Roformer DeEffect v1 Beta | (by gilliaan)"] = gilliaan_deeffect_info
+        self.downloadable_models_by_file["gilliaan_bsroformer_deeffect_v1beta.ckpt"] = gilliaan_deeffect_info
+        self.downloadable_aliases["deeffect"] = gilliaan_deeffect_info
+
+        _xlancer_specs = [
+            ("bs_orch2_xlancer.ckpt", "bs_orch_xlancer_config.yaml", "Roformer Model: BS-Roformer Orchestra v2 | (by xlancer)"),
+            ("bs_keys_xlancer.ckpt", "bs_keys_xlancer_config.yaml", "Roformer Model: BS-Roformer Keyboards | (by xlancer)"),
+            ("bs_perc2_xlancer.ckpt", "bs_perc2_xlancer_config.yaml", "Roformer Model: BS-Roformer Percussion v2 | (by xlancer)"),
+            ("bs_syn2_xlancer.ckpt", "bs_syn2_xlancer_config.yaml", "Roformer Model: BS-Roformer Synth v2 | (by xlancer)"),
+            ("bs_logic_6stem.ckpt", "bs_logic_6stem_config.yaml", "Roformer Model: BS-Roformer 6-Stem Logic Style"),
+            ("bs_speech_alicen.ckpt", "bs_speech_alicen_config.yaml", "Roformer Model: BS-Roformer Speech Isolation | (by alicen)"),
+        ]
+        for _ckpt, _cfg, _friendly in _xlancer_specs:
+            _info = {
+                _ckpt: _mvsepless_bs + _ckpt,
+                _cfg: _mvsepless_bs + _cfg,
+            }
+            self.downloadable_models[_friendly] = _info
+            self.downloadable_models_by_file[_ckpt] = _info
+
+        scnet_jazz_info = {
+            "scnet_xl_jazz_4stem_jorisvaneyghen.ckpt": _mvsepless_scnet + "scnet_xl_jazz_4stem_jorisvaneyghen.ckpt",
+            "scnet_xl_jazz_4stem_jorisvaneyghen_config.yaml": _mvsepless_scnet + "scnet_xl_jazz_4stem_jorisvaneyghen_config.yaml",
+        }
+        self.downloadable_models["SCNet Model: SCNet XL Jazz 4-Stem | (by jorisvaneyghen)"] = scnet_jazz_info
+        self.downloadable_models_by_file["scnet_xl_jazz_4stem_jorisvaneyghen.ckpt"] = scnet_jazz_info
+        self.downloadable_aliases["scnet_jazz"] = scnet_jazz_info
 
         # Demucs aliases to help resolve and download
         self.downloadable_aliases["htdemucs"] = {"htdemucs.yaml": ""}

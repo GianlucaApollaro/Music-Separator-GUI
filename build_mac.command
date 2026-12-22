@@ -48,9 +48,15 @@ pyinstaller --windowed \
     --hidden-import=neuralop.models \
     --hidden-import=neuralop.models.fno \
     --hidden-import=einops \
+    --hidden-import=samplerate \
+    --hidden-import=resampy \
+    --hidden-import=soxr \
     --collect-all wx \
     --collect-all audio_separator \
     --collect-all neuralop \
+    --collect-all samplerate \
+    --collect-all resampy \
+    --collect-all soxr \
     --add-data "i18n:i18n" \
     --add-data "gui:gui" \
     --add-data "ffmpeg_Mac_bin:ffmpeg_Mac_bin" \

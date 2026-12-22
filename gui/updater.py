@@ -422,7 +422,7 @@ exit /b 2
             f.write(bat_content)
 
         # Launch detached updater script
-        subprocess.Popen([update_bat_path], shell=True, creationflags=subprocess.CREATE_NEW_CONSOLE)
+        subprocess.Popen(['cmd.exe', '/c', update_bat_path], creationflags=subprocess.CREATE_NEW_CONSOLE)
 
     elif sys.platform == 'darwin':
         # Mac updater script

@@ -80,6 +80,34 @@ CUSTOM_CKPT_TO_YAML = {
     'model_scnet_ep_54_sdr_9.8051.ckpt':                'config_musdb18_scnet_xl.yaml',
     'model_scnet_ep_36_sdr_10.0891.ckpt':               'config_musdb18_scnet_xl_more_wide_v5.yaml',
     'model_scnet_masked_ep_111_sdr_9.8286.ckpt':        'config_musdb18_scnet_xl_ihf.yaml',
+    'scnet_xl_jazz_4stem_jorisvaneyghen.ckpt':          'scnet_xl_jazz_4stem_jorisvaneyghen_config.yaml',
+    # Wind, Brass & Woodwind single-stem repacks (MVSep Mega 53-Stem v1)
+    'bs_mega_53stem_wind_mvsep.ckpt':                   'bs_mega_53stem_wind_mvsep_config.yaml',
+    'bs_mega_53stem_brass_mvsep.ckpt':                  'bs_mega_53stem_brass_mvsep_config.yaml',
+    'bs_mega_53stem_woodwind_mvsep.ckpt':               'bs_mega_53stem_woodwind_mvsep_config.yaml',
+    'bs_mega_53stem_saxophone_mvsep.ckpt':              'bs_mega_53stem_saxophone_mvsep_config.yaml',
+    'bs_mega_53stem_trumpet_mvsep.ckpt':                'bs_mega_53stem_trumpet_mvsep_config.yaml',
+    'bs_mega_53stem_trombone_mvsep.ckpt':               'bs_mega_53stem_trombone_mvsep_config.yaml',
+    'bs_mega_53stem_flute_mvsep.ckpt':                  'bs_mega_53stem_flute_mvsep_config.yaml',
+    'bs_mega_53stem_clarinet_mvsep.ckpt':               'bs_mega_53stem_clarinet_mvsep_config.yaml',
+    'bs_mega_53stem_french-horn_mvsep.ckpt':            'bs_mega_53stem_french-horn_mvsep_config.yaml',
+    'bs_mega_53stem_oboe_mvsep.ckpt':                   'bs_mega_53stem_oboe_mvsep_config.yaml',
+    'bs_mega_53stem_bassoon_mvsep.ckpt':                'bs_mega_53stem_bassoon_mvsep_config.yaml',
+    'bs_mega_53stem_tuba_mvsep.ckpt':                   'bs_mega_53stem_tuba_mvsep_config.yaml',
+    'bs_mega_53stem_harmonica_mvsep.ckpt':              'bs_mega_53stem_harmonica_mvsep_config.yaml',
+    'bs_mega_53stem_accordion_mvsep.ckpt':              'bs_mega_53stem_accordion_mvsep_config.yaml',
+    'bs_mega_53stem_acoustic-guitar_mvsep.ckpt':        'bs_mega_53stem_acoustic-guitar_mvsep_config.yaml',
+    'bs_mega_53stem_electric-guitar_mvsep.ckpt':        'bs_mega_53stem_electric-guitar_mvsep_config.yaml',
+    # Specialized Instrument, Experimental & Restoration v2.0 models
+    'mbr_lead_rhythm_guitar_listra92.ckpt':             'mbr_lead_rhythm_guitar_listra92_config.yaml',
+    'gilliaan_melroformer_stereoizer_alpha1.ckpt':      'gilliaan_melroformer_stereoizer_alpha1.yaml',
+    'gilliaan_bsroformer_deeffect_v1beta.ckpt':         'gilliaan_bsroformer_deeffect_v1beta.yaml',
+    'bs_orch2_xlancer.ckpt':                            'bs_orch_xlancer_config.yaml',
+    'bs_keys_xlancer.ckpt':                             'bs_keys_xlancer_config.yaml',
+    'bs_perc2_xlancer.ckpt':                            'bs_perc2_xlancer_config.yaml',
+    'bs_syn2_xlancer.ckpt':                             'bs_syn2_xlancer_config.yaml',
+    'bs_logic_6stem.ckpt':                              'bs_logic_6stem_config.yaml',
+    'bs_speech_alicen.ckpt':                            'bs_speech_alicen_config.yaml',
 }
 
 CUSTOM_MDXC_MODELS = {
@@ -245,7 +273,115 @@ CUSTOM_MDXC_MODELS = {
         ],
         "is_roformer": True
     },
+    "Roformer Model: MelBand Roformer Lead/Rhythm Guitar | (by listra92)": {
+        "filename": "mbr_lead_rhythm_guitar_listra92.ckpt",
+        "download_files": [
+            "mbr_lead_rhythm_guitar_listra92.ckpt",
+            "mbr_lead_rhythm_guitar_listra92_config.yaml"
+        ],
+        "is_roformer": True
+    },
+    "Roformer Model: MelBand Roformer Mono-to-Stereo Alpha 1 | (by gilliaan)": {
+        "filename": "gilliaan_melroformer_stereoizer_alpha1.ckpt",
+        "download_files": [
+            "gilliaan_melroformer_stereoizer_alpha1.ckpt",
+            "gilliaan_melroformer_stereoizer_alpha1.yaml"
+        ],
+        "is_roformer": True
+    },
+    "Roformer Model: BS-Roformer DeEffect v1 Beta | (by gilliaan)": {
+        "filename": "gilliaan_bsroformer_deeffect_v1beta.ckpt",
+        "download_files": [
+            "gilliaan_bsroformer_deeffect_v1beta.ckpt",
+            "gilliaan_bsroformer_deeffect_v1beta.yaml"
+        ],
+        "is_roformer": True
+    },
+    "Roformer Model: BS-Roformer Orchestra v2 | (by xlancer)": {
+        "filename": "bs_orch2_xlancer.ckpt",
+        "download_files": [
+            "bs_orch2_xlancer.ckpt",
+            "bs_orch_xlancer_config.yaml"
+        ],
+        "is_roformer": True
+    },
+    "Roformer Model: BS-Roformer Keyboards | (by xlancer)": {
+        "filename": "bs_keys_xlancer.ckpt",
+        "download_files": [
+            "bs_keys_xlancer.ckpt",
+            "bs_keys_xlancer_config.yaml"
+        ],
+        "is_roformer": True
+    },
+    "Roformer Model: BS-Roformer Percussion v2 | (by xlancer)": {
+        "filename": "bs_perc2_xlancer.ckpt",
+        "download_files": [
+            "bs_perc2_xlancer.ckpt",
+            "bs_perc2_xlancer_config.yaml"
+        ],
+        "is_roformer": True
+    },
+    "Roformer Model: BS-Roformer Synth v2 | (by xlancer)": {
+        "filename": "bs_syn2_xlancer.ckpt",
+        "download_files": [
+            "bs_syn2_xlancer.ckpt",
+            "bs_syn2_xlancer_config.yaml"
+        ],
+        "is_roformer": True
+    },
+    "Roformer Model: BS-Roformer 6-Stem Logic Style": {
+        "filename": "bs_logic_6stem.ckpt",
+        "download_files": [
+            "bs_logic_6stem.ckpt",
+            "bs_logic_6stem_config.yaml"
+        ],
+        "is_roformer": True
+    },
+    "Roformer Model: BS-Roformer Speech Isolation | (by alicen)": {
+        "filename": "bs_speech_alicen.ckpt",
+        "download_files": [
+            "bs_speech_alicen.ckpt",
+            "bs_speech_alicen_config.yaml"
+        ],
+        "is_roformer": True
+    },
+    "SCNet Model: SCNet XL Jazz 4-Stem | (by jorisvaneyghen)": {
+        "filename": "scnet_xl_jazz_4stem_jorisvaneyghen.ckpt",
+        "download_files": [
+            "scnet_xl_jazz_4stem_jorisvaneyghen.ckpt",
+            "scnet_xl_jazz_4stem_jorisvaneyghen_config.yaml"
+        ],
+        "is_roformer": True
+    },
 }
+
+# Register all 14 MVSep Mega 53-Stem wind/brass/woodwind single-stem repacks
+for _w_stem, _w_label in [
+    ("wind", "Wind All (Brass + Woodwind)"),
+    ("brass", "Brass Section (Trumpet/Trombone/Horn/Tuba)"),
+    ("woodwind", "Woodwind Section (Flute/Clarinet/Oboe/Sax)"),
+    ("saxophone", "Saxophone"),
+    ("trumpet", "Trumpet"),
+    ("trombone", "Trombone"),
+    ("flute", "Flute"),
+    ("clarinet", "Clarinet"),
+    ("french-horn", "French Horn"),
+    ("oboe", "Oboe"),
+    ("bassoon", "Bassoon"),
+    ("tuba", "Tuba"),
+    ("harmonica", "Harmonica"),
+    ("accordion", "Accordion"),
+    ("acoustic-guitar", "Acoustic Guitar"),
+    ("electric-guitar", "Electric Guitar"),
+]:
+    CUSTOM_MDXC_MODELS[f"Roformer Model: BS-Roformer {_w_label} | (MVSep 53-Stem)"] = {
+        "filename": f"bs_mega_53stem_{_w_stem}_mvsep.ckpt",
+        "download_files": [
+            f"bs_mega_53stem_{_w_stem}_mvsep.ckpt",
+            f"bs_mega_53stem_{_w_stem}_mvsep_config.yaml",
+        ],
+        "is_roformer": True,
+    }
 
 
 class AudioPatches:
@@ -984,9 +1120,15 @@ class AudioPatches:
                                     )
                             else:
                                 try:
-                                    state_dict = torch.load(model_path, map_location=device, weights_only=False)
+                                    state_dict = torch.load(model_path, map_location=device, weights_only=True)
                                 except TypeError:
                                     state_dict = torch.load(model_path, map_location=device)
+                                except Exception as safe_load_err:
+                                    _log.warning(
+                                        f"[Patch] Safe weights_only=True load failed for {ckpt_filename} "
+                                        f"({safe_load_err}); retrying with weights_only=False."
+                                    )
+                                    state_dict = torch.load(model_path, map_location=device, weights_only=False)
                                 sd = state_dict.get('state_dict', state_dict.get('model', state_dict))
 
                             # Detect custom architecture from weight key signatures
@@ -1074,6 +1216,35 @@ class AudioPatches:
                                     model.load_state_dict(sd, strict=False)
 
                         model.to(device).eval()
+
+                        # Wrap mono-input RoFormer models (e.g. Stereoizer with stereo=False)
+                        # so MDXCSeparator's 2-channel stereo pipeline runs seamlessly.
+                        if not model_section.get('stereo', True):
+                            from torch import nn as _nn
+
+                            class _MonoRoformerAdapter(_nn.Module):
+                                def __init__(self, inner):
+                                    super().__init__()
+                                    self.inner = inner
+
+                                def forward(self, x):
+                                    if x.ndim == 3 and x.shape[1] == 2:
+                                        x = x.mean(dim=1, keepdim=True)
+                                    out = self.inner(x)
+                                    if out.ndim == 4 and out.shape[2] == 1:
+                                        out = out.repeat(1, 1, 2, 1)
+                                    elif out.ndim == 3 and out.shape[1] == 1:
+                                        out = out.repeat(1, 2, 1)
+                                    return out
+
+                                def __getattr__(self, name):
+                                    try:
+                                        return super().__getattr__(name)
+                                    except AttributeError:
+                                        return getattr(self.inner, name)
+
+                            model = _MonoRoformerAdapter(model)
+                            _log.info(f"[Patch] Wrapped mono-input RoFormer model '{ckpt_filename}' with _MonoRoformerAdapter.")
 
                         from audio_separator.separator.roformer.model_loading_result import ModelLoadingResult, ImplementationVersion
                         result = ModelLoadingResult.success_result(

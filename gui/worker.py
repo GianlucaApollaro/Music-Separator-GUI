@@ -72,7 +72,9 @@ class GuiLogHandler(logging.Handler):
             raise KeyboardInterrupt("Stopped by user")
 
 class SeparationThread(threading.Thread):
-    def __init__(self, parent, input_files, output_dir, model_name, use_gpu=True, output_format="WAV", model_name_2=None, model_name_3=None, model_name_4=None, model_name_5=None, preset_config=None, ensemble_algorithm="avg_wave", chunk_duration=None, remove_leading_numbers=False, use_subfolder=True, delete_silent_stems=False, silent_stem_threshold=-50.0, enable_preview=False, preview_mode="first", bit_depth=None, bitrate=None, on_progress=None, on_log=None, on_done=None, model_context=None):
+    DELIMIT_MODEL_FILENAME = "becruily_delimit.ckpt"
+
+    def __init__(self, parent, input_files, output_dir, model_name, use_gpu=True, output_format="WAV", model_name_2=None, model_name_3=None, model_name_4=None, model_name_5=None, preset_config=None, ensemble_algorithm="avg_wave", chunk_duration=None, remove_leading_numbers=False, use_subfolder=True, delete_silent_stems=False, silent_stem_threshold=-50.0, enable_preview=False, preview_mode="first", bit_depth=None, bitrate=None, on_progress=None, on_log=None, on_done=None, model_context=None, overlap_override=None, enable_tta=False, pitch_shift=0, enable_delimit=False):
         super().__init__()
         self.parent = parent
         # Model registry access is independent of the optional wx event recipient.
@@ -100,6 +102,10 @@ class SeparationThread(threading.Thread):
         self.silent_stem_threshold = float(silent_stem_threshold) if silent_stem_threshold is not None else -50.0
         self.enable_preview = enable_preview
         self.preview_mode = preview_mode
+        self.overlap_override = int(overlap_override) if overlap_override not in (None, "", 0, "auto", "Auto") else None
+        self.enable_tta = bool(enable_tta)
+        self.pitch_shift = int(pitch_shift) if pitch_shift is not None else 0
+        self.enable_delimit = bool(enable_delimit)
         self._stop_event = threading.Event()
         self.all_output_files = []  # accumulates absolute paths of all generated stems
         self._temp_dirs = []  # temp dirs created during separation, cleaned in run()'s finally
@@ -174,14 +180,43 @@ class SeparationThread(threading.Thread):
             if self.chunk_duration:
                 self.post_log(i18n.tr("log_chunk_enabled", seconds=self.chunk_duration))
 
+            if self.overlap_override is not None:
+                self.post_log(i18n.tr("log_overlap_override", overlap=self.overlap_override))
+            if self.enable_tta:
+                self.post_log(i18n.tr("log_tta_enabled"))
+            if self.pitch_shift != 0:
+                self.post_log(i18n.tr("log_pitch_shift", semitones=f"{self.pitch_shift:+d}"))
+            if self.enable_delimit:
+                self.post_log(i18n.tr("log_delimit_enabled"))
+
             from gui.utils import get_app_data_dir
             model_dir = os.path.join(get_app_data_dir(), 'models')
+            mdxc_params = {
+                "segment_size": 256,
+                "override_model_segment_size": False,
+                "batch_size": None,
+                "overlap": self.overlap_override,
+                # Invert sign: audio-separator applies -pitch_shift before inference and +pitch_shift in pitch_fix,
+                # so passing -self.pitch_shift makes +2 raise during analysis and restore back to normal afterwards.
+                "pitch_shift": -self.pitch_shift,
+            }
+            vr_params = {
+                "batch_size": 1,
+                "window_size": 512,
+                "aggression": 5,
+                "enable_tta": self.enable_tta,
+                "enable_post_process": False,
+                "post_process_threshold": 0.2,
+                "high_end_process": False,
+            }
             separator = Separator(
                 log_level=logging.INFO,
                 model_file_dir=model_dir,
                 output_dir=self.output_dir,
                 chunk_duration=self.chunk_duration,
-                use_soundfile=True
+                use_soundfile=True,
+                mdxc_params=mdxc_params,
+                vr_params=vr_params,
             )
 
             # --- RUNTIME LIBRARY PATCH (MONKEY-PATCH) ---
@@ -323,6 +358,12 @@ class SeparationThread(threading.Thread):
                 except Exception as norm_err:
                     self.post_log(i18n.tr("log_normalization_skipped", error=norm_err))
 
+                # --- Optional De-Limit Pre-Processing (restores dynamics on brickwalled tracks) ---
+                if self.enable_delimit and not self._stop_event.is_set():
+                    safe_input_file = self._run_delimit_preprocess(separator, safe_input_file, safe_base, session_dir)
+                    if self._stop_event.is_set():
+                        break
+
                 base_input_name = os.path.splitext(os.path.basename(current_input_file))[0]
                 folder_name, file_output_dir = batch_dest_map[current_input_file]
                 if self.use_subfolder:
@@ -343,7 +384,7 @@ class SeparationThread(threading.Thread):
                         old_stderr = sys.stderr
                         sys.stderr = TqdmCaptureStream(self.post_progress, old_stderr, check_stop_func=lambda: self._stop_event.is_set())
                         try:
-                            m1_outputs = separator.separate(safe_input_file)
+                            m1_outputs = self._separate_audio(separator, safe_input_file)
                         finally:
                             sys.stderr = old_stderr
                         
@@ -447,7 +488,7 @@ class SeparationThread(threading.Thread):
                         old_stderr = sys.stderr
                         sys.stderr = TqdmCaptureStream(self.post_progress, old_stderr, check_stop_func=lambda: self._stop_event.is_set())
                         try:
-                            output_files_1 = separator.separate(safe_input_file)
+                            output_files_1 = self._separate_audio(separator, safe_input_file)
                         finally:
                             sys.stderr = old_stderr
 
@@ -464,7 +505,7 @@ class SeparationThread(threading.Thread):
                         old_stderr = sys.stderr
                         sys.stderr = TqdmCaptureStream(self.post_progress, old_stderr, check_stop_func=lambda: self._stop_event.is_set())
                         try:
-                            output_files_2 = separator.separate(safe_input_file)
+                            output_files_2 = self._separate_audio(separator, safe_input_file)
                         finally:
                             sys.stderr = old_stderr
 
@@ -646,7 +687,7 @@ class SeparationThread(threading.Thread):
                             old_stderr = sys.stderr
                             sys.stderr = TqdmCaptureStream(self.post_progress, old_stderr, check_stop_func=lambda: self._stop_event.is_set())
                             try:
-                                step_output_files = separator.separate(current_pass_file)
+                                step_output_files = self._separate_audio(separator, current_pass_file)
                             finally:
                                 sys.stderr = old_stderr
 
@@ -952,7 +993,7 @@ class SeparationThread(threading.Thread):
                     old_stderr = sys.stderr
                     sys.stderr = TqdmCaptureStream(self.post_progress, old_stderr, check_stop_func=lambda: self._stop_event.is_set())
                     try:
-                        output_files = separator.separate(safe_input_file)
+                        output_files = self._separate_audio(separator, safe_input_file)
                     finally:
                         sys.stderr = old_stderr
 
@@ -995,7 +1036,7 @@ class SeparationThread(threading.Thread):
                     old_stderr = sys.stderr
                     sys.stderr = TqdmCaptureStream(self.post_progress, old_stderr, check_stop_func=lambda: self._stop_event.is_set())
                     try:
-                        output_files_1 = separator.separate(safe_input_file)
+                        output_files_1 = self._separate_audio(separator, safe_input_file)
                     finally:
                         sys.stderr = old_stderr
 
@@ -1012,7 +1053,7 @@ class SeparationThread(threading.Thread):
                     old_stderr = sys.stderr
                     sys.stderr = TqdmCaptureStream(self.post_progress, old_stderr, check_stop_func=lambda: self._stop_event.is_set())
                     try:
-                        output_files_2 = separator.separate(safe_input_file)
+                        output_files_2 = self._separate_audio(separator, safe_input_file)
                     finally:
                         sys.stderr = old_stderr
 
@@ -1387,6 +1428,244 @@ class SeparationThread(threading.Thread):
         model_instance = getattr(separator, "model_instance", None)
         if model_instance is not None:
             model_instance.output_dir = output_dir
+
+    @staticmethod
+    def _is_stereoizer_model(separator) -> bool:
+        """Detect Mono-to-Stereo Stereoizer models whose stems are strictly ['left', 'right']."""
+        mi = getattr(separator, "model_instance", None)
+        mdata = getattr(mi, "model_data", None) if mi is not None else None
+        if isinstance(mdata, dict):
+            instruments = mdata.get("training", {}).get("instruments") if isinstance(mdata.get("training"), dict) else None
+            if isinstance(instruments, (list, tuple)) and {str(s).lower() for s in instruments} == {"left", "right"}:
+                return True
+        loaded_name = str(getattr(separator, "_loaded_model_filename", "") or "").lower()
+        return "stereoizer" in loaded_name
+
+    @staticmethod
+    def _is_vr_model(separator) -> bool:
+        mi = getattr(separator, "model_instance", None)
+        return mi is not None and type(mi).__name__ == "VRSeparator"
+
+    def _merge_stereoizer_outputs(self, output_dir: str, output_files: list, audio_path: str) -> list:
+        """Combine separate mono _(left).wav and _(right).wav outputs into a single true Stereo WAV."""
+        left_f = None
+        right_f = None
+        for f in output_files:
+            st = stem_from_filename(f).lower()
+            if st == "left":
+                left_f = f
+            elif st == "right":
+                right_f = f
+        if not left_f or not right_f:
+            return output_files
+
+        left_p = os.path.join(output_dir, left_f) if not os.path.isabs(left_f) else left_f
+        right_p = os.path.join(output_dir, right_f) if not os.path.isabs(right_f) else right_f
+        if not (os.path.exists(left_p) and os.path.exists(right_p)):
+            return output_files
+
+        l_arr, l_sr = sf.read(left_p, dtype="float32")
+        r_arr, r_sr = sf.read(right_p, dtype="float32")
+        l_mono = l_arr[:, 0] if l_arr.ndim == 2 else l_arr
+        r_mono = r_arr[:, 0] if r_arr.ndim == 2 else r_arr
+        min_len = min(len(l_mono), len(r_mono))
+        stereo = np.stack([l_mono[:min_len], r_mono[:min_len]], axis=1).astype(np.float32)
+
+        base = os.path.splitext(os.path.basename(audio_path))[0]
+        stereo_name = f"{base}_(Stereo).wav"
+        stereo_path = os.path.join(output_dir, stereo_name)
+        sf.write(stereo_path, stereo, l_sr, subtype="FLOAT")
+
+        for old_p in (left_p, right_p):
+            try:
+                if os.path.exists(old_p):
+                    os.remove(old_p)
+            except OSError:
+                pass
+        self.post_log(i18n.tr("log_stereoizer_merged", file=stereo_name))
+        return [stereo_name]
+
+    def _run_delimit_preprocess(self, separator, input_path: str, safe_base: str, session_dir: str) -> str:
+        """Optionally run BS-Roformer Delimit before separation to restore brickwalled dynamics.
+
+        Returns the path to the de-limited 32-bit float WAV (or the original input_path if skipped/aborted).
+        """
+        is_delimit_only = (
+            not self.preset_config
+            and not self.model_name_2
+            and os.path.basename(self.model_name or "").lower() == self.DELIMIT_MODEL_FILENAME.lower()
+        )
+        if is_delimit_only:
+            self.post_log(i18n.tr("log_delimit_skipped_same"))
+            return input_path
+
+        delimit_temp_dir = self._mkdtemp("delimit_pre_")
+        try:
+            self.post_progress(0)
+            self.post_log(i18n.tr("log_delimit_start"))
+            self._set_output_dir(separator, delimit_temp_dir)
+            separator.load_model(model_filename=self.DELIMIT_MODEL_FILENAME)
+
+            old_stderr = sys.stderr
+            sys.stderr = TqdmCaptureStream(self.post_progress, old_stderr, check_stop_func=lambda: self._stop_event.is_set())
+            try:
+                delimit_outputs = self._separate_audio(separator, input_path, allow_tta=False)
+            finally:
+                sys.stderr = old_stderr
+
+            if self._stop_event.is_set() or not delimit_outputs:
+                return input_path
+
+            delimit_file = None
+            for f in delimit_outputs:
+                if stems_are_equivalent(stem_from_filename(f), "delimit"):
+                    delimit_file = os.path.join(delimit_temp_dir, f) if not os.path.isabs(f) else f
+                    break
+            if not delimit_file:
+                first_out = delimit_outputs[0]
+                delimit_file = os.path.join(delimit_temp_dir, first_out) if not os.path.isabs(first_out) else first_out
+
+            if not os.path.exists(delimit_file):
+                return input_path
+
+            delimited_input = os.path.join(session_dir, f"{safe_base}_delimited.wav")
+            shutil.move(delimit_file, delimited_input)
+            if input_path != delimited_input and os.path.exists(input_path):
+                try:
+                    os.remove(input_path)
+                except OSError:
+                    pass
+            self.post_log(i18n.tr("log_delimit_done"))
+            return delimited_input
+        finally:
+            shutil.rmtree(delimit_temp_dir, ignore_errors=True)
+
+    def _separate_audio(self, separator, audio_path: str, allow_tta: bool = True) -> list:
+        """Run model separation with optional TTA (in-memory via separate_numpy or chunk-safe fallback)
+        and automatic Mono-to-Stereo Stereoizer L+R merging."""
+        is_stereoizer = self._is_stereoizer_model(separator)
+        run_tta = allow_tta and self.enable_tta and not self._is_vr_model(separator)
+
+        if not run_tta:
+            out_files = separator.separate(audio_path)
+            if is_stereoizer and out_files and not self._stop_event.is_set():
+                return self._merge_stereoizer_outputs(separator.output_dir, out_files, audio_path)
+            return out_files
+
+        # --- TTA (Test-Time Augmentation) ---
+        # Pass 1: original | Pass 2: phase-inverted (-x) | Pass 3 (stereo non-stereoizer): L/R swapped
+        use_in_memory = (not self.chunk_duration) and hasattr(separator, "separate_numpy")
+        audio_arr, sr = sf.read(audio_path, dtype="float32", always_2d=True)
+        can_swap_lr = (audio_arr.shape[1] == 2) and (not is_stereoizer)
+        total_passes = 3 if can_swap_lr else 2
+        base = os.path.splitext(os.path.basename(audio_path))[0]
+        out_dir = separator.output_dir
+        os.makedirs(out_dir, exist_ok=True)
+
+        if use_in_memory:
+            self.post_log(i18n.tr("log_tta_pass", current=1, total=total_passes))
+            stems_acc = {}
+            res1 = separator.separate_numpy(audio_arr, sr)
+            if self._stop_event.is_set():
+                return []
+            for k, v in res1.items():
+                stems_acc[k] = np.array(v, dtype=np.float32, copy=True)
+
+            self.post_log(i18n.tr("log_tta_pass", current=2, total=total_passes))
+            res2 = separator.separate_numpy(-audio_arr, sr)
+            if self._stop_event.is_set():
+                return []
+            for k, v in res2.items():
+                if k in stems_acc:
+                    ml = min(len(stems_acc[k]), len(v))
+                    stems_acc[k] = stems_acc[k][:ml] + (-np.asarray(v[:ml], dtype=np.float32))
+
+            if can_swap_lr:
+                self.post_log(i18n.tr("log_tta_pass", current=3, total=total_passes))
+                swapped = np.ascontiguousarray(audio_arr[:, ::-1])
+                res3 = separator.separate_numpy(swapped, sr)
+                if self._stop_event.is_set():
+                    return []
+                for k, v in res3.items():
+                    if k in stems_acc:
+                        v_unswap = np.asarray(v, dtype=np.float32)
+                        if v_unswap.ndim == 2 and v_unswap.shape[1] == 2:
+                            v_unswap = v_unswap[:, ::-1]
+                        ml = min(len(stems_acc[k]), len(v_unswap))
+                        stems_acc[k] = stems_acc[k][:ml] + v_unswap[:ml]
+
+            out_sr = getattr(separator, "sample_rate", sr) or sr
+            out_files = []
+            for stem_name, acc in stems_acc.items():
+                avg = (acc / float(total_passes)).astype(np.float32)
+                fname = f"{base}_({stem_name}).wav"
+                sf.write(os.path.join(out_dir, fname), avg, out_sr, subtype="FLOAT")
+                out_files.append(fname)
+
+            if is_stereoizer and out_files and not self._stop_event.is_set():
+                return self._merge_stereoizer_outputs(out_dir, out_files, audio_path)
+            return out_files
+
+        # Chunking-safe TTA fallback via temporary WAVs
+        tta_dirs = []
+        try:
+            pass_specs = [("orig", audio_path)]
+            inv_wav = os.path.join(self._session_temp_dir or tempfile.gettempdir(), f"tta_inv_{uuid.uuid4().hex[:8]}.wav")
+            sf.write(inv_wav, (-audio_arr).astype(np.float32), sr, subtype="FLOAT")
+            pass_specs.append(("inv", inv_wav))
+            if can_swap_lr:
+                swap_wav = os.path.join(self._session_temp_dir or tempfile.gettempdir(), f"tta_swap_{uuid.uuid4().hex[:8]}.wav")
+                sf.write(swap_wav, np.ascontiguousarray(audio_arr[:, ::-1]).astype(np.float32), sr, subtype="FLOAT")
+                pass_specs.append(("swap", swap_wav))
+
+            stems_acc = {}
+            out_sr = sr
+            for idx, (mode, p_in) in enumerate(pass_specs, 1):
+                if self._stop_event.is_set():
+                    return []
+                self.post_log(i18n.tr("log_tta_pass", current=idx, total=len(pass_specs)))
+                p_dir = self._mkdtemp(f"tta_{mode}_")
+                tta_dirs.append(p_dir)
+                self._set_output_dir(separator, p_dir)
+                p_files = separator.separate(p_in)
+                for pf in p_files:
+                    st = stem_from_filename(pf)
+                    fp = os.path.join(p_dir, pf) if not os.path.isabs(pf) else pf
+                    if not os.path.exists(fp):
+                        continue
+                    arr, p_sr = sf.read(fp, dtype="float32")
+                    out_sr = p_sr
+                    if mode == "inv":
+                        arr = -arr
+                    elif mode == "swap" and arr.ndim == 2 and arr.shape[1] == 2:
+                        arr = arr[:, ::-1]
+                    if st not in stems_acc:
+                        stems_acc[st] = arr.astype(np.float32)
+                    else:
+                        ml = min(len(stems_acc[st]), len(arr))
+                        stems_acc[st] = stems_acc[st][:ml] + arr[:ml].astype(np.float32)
+
+            self._set_output_dir(separator, out_dir)
+            out_files = []
+            for st, acc in stems_acc.items():
+                avg = (acc / float(len(pass_specs))).astype(np.float32)
+                fname = f"{base}_({st}).wav"
+                sf.write(os.path.join(out_dir, fname), avg, out_sr, subtype="FLOAT")
+                out_files.append(fname)
+
+            if is_stereoizer and out_files and not self._stop_event.is_set():
+                return self._merge_stereoizer_outputs(out_dir, out_files, audio_path)
+            return out_files
+        finally:
+            self._set_output_dir(separator, out_dir)
+            for td in tta_dirs:
+                shutil.rmtree(td, ignore_errors=True)
+            for _, p_in in locals().get("pass_specs", []):
+                if p_in != audio_path and os.path.exists(p_in):
+                    try:
+                        os.remove(p_in)
+                    except OSError:
+                        pass
 
     def _mkdtemp(self, prefix):
         # Tracked so run()'s finally can remove leftovers when separation fails

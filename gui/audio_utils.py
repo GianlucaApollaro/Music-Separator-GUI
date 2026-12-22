@@ -52,6 +52,11 @@ def get_model_stems(model_name: str) -> List[str]:
         return list(cat_map[model_lower])
         
     # 2. Rule-based fallbacks for unlisted/custom models
+    # Single-stem MVSep Mega 53-stem repacks (bs_mega_53stem_<stem>_mvsep.ckpt)
+    m_mega = re.search(r"bs_mega_53stem_([a-z0-9_-]+?)_mvsep", model_lower)
+    if m_mega:
+        return [m_mega.group(1), "other"]
+
     if "53_stems" in model_lower or "53stems" in model_lower or "53 stems" in model_lower or "mvsep_mega" in model_lower:
         return [
             'accordion', 'acoustic-guitar', 'back-vocal', 'banjo', 'bass', 'bassoon',
@@ -87,6 +92,36 @@ def get_model_stems(model_name: str) -> List[str]:
 
     if "delimit" in model_lower:
         return ["delimited", "other"]
+
+    if "lead_rhythm_guitar" in model_lower or "lead/rhythm guitar" in model_lower:
+        return ["lead", "rhythm"]
+
+    if "stereoizer" in model_lower or "mono-to-stereo" in model_lower or "mono_to_stereo" in model_lower:
+        return ["left", "right"]
+
+    if "deeffect" in model_lower:
+        return ["vocals", "instrumental"]
+
+    if "bs_orch" in model_lower or "orchestra" in model_lower:
+        return ["orch", "other"]
+
+    if "bs_keys" in model_lower or "keyboards" in model_lower:
+        return ["keys", "other"]
+
+    if "bs_perc" in model_lower or "percussion" in model_lower:
+        return ["percussion", "other"]
+
+    if "bs_syn" in model_lower:
+        return ["synth", "other"]
+
+    if "bs_logic_6stem" in model_lower or "6-stem logic" in model_lower:
+        return ["vocals", "drums", "bass", "piano", "guitar", "other"]
+
+    if "scnet_xl_jazz" in model_lower or "jazz 4-stem" in model_lower:
+        return ["drums", "bass", "piano", "other"]
+
+    if "bs_speech" in model_lower or "speech isolation" in model_lower:
+        return ["vocals", "other"]
 
     if "scnet" in model_lower:
         return ["vocals", "drums", "bass", "other"]

@@ -155,6 +155,7 @@ class MainWindow(wx.Frame):
         self.st1 = wx.StaticText(self.panel, label=i18n.tr("input_audio"))
         hbox1.Add(self.st1, flag=wx.RIGHT, border=8)
         self.tc_input = wx.TextCtrl(self.panel)
+        self.tc_input.SetName(i18n.tr("input_audio"))
         hbox1.Add(self.tc_input, proportion=1)
         self.btn_input = wx.Button(self.panel, label=i18n.tr("browse"))
         self.btn_input.Bind(wx.EVT_BUTTON, self.OnBrowseInput)
@@ -170,6 +171,7 @@ class MainWindow(wx.Frame):
         self.st2 = wx.StaticText(self.panel, label=i18n.tr("output_dir"))
         hbox2.Add(self.st2, flag=wx.RIGHT, border=15) # align with above
         self.tc_output = wx.TextCtrl(self.panel)
+        self.tc_output.SetName(i18n.tr("output_dir"))
         # Default to configured folder or inside project folder
         self.tc_output.SetValue(config.get("output_dir", os.path.join(os.getcwd(), 'output')))
         hbox2.Add(self.tc_output, proportion=1)
@@ -183,6 +185,7 @@ class MainWindow(wx.Frame):
         vbox.Add(self.st3, flag=wx.LEFT|wx.TOP, border=10)
 
         self.cb_model = ModelTreePicker(self.panel)
+        self.cb_model.SetName(i18n.tr("model"))
         self.cb_model.SetToolTip(i18n.tr("model_tooltip"))
         vbox.Add(self.cb_model, flag=wx.EXPAND|wx.LEFT|wx.RIGHT|wx.TOP, border=4)
 
@@ -202,6 +205,7 @@ class MainWindow(wx.Frame):
         vbox.Add(self.st_model_2, flag=wx.LEFT|wx.TOP, border=10)
 
         self.cb_model_2 = ModelTreePicker(self.panel)
+        self.cb_model_2.SetName(i18n.tr("secondary_model"))
         self.cb_model_2.Disable()
         self.cb_model_2.Hide()
         vbox.Add(self.cb_model_2, flag=wx.EXPAND|wx.LEFT|wx.RIGHT|wx.TOP, border=4)
@@ -394,6 +398,63 @@ class MainWindow(wx.Frame):
         
         vbox.Add(hbox_format, flag=wx.EXPAND|wx.LEFT|wx.RIGHT|wx.TOP, border=10)
 
+        # --- Row 7: Advanced Quality / Inference Options (Overlap, TTA, Pitch Shift) ---
+        hbox_adv = wx.BoxSizer(wx.HORIZONTAL)
+
+        self.st_overlap = wx.StaticText(self.panel, label=i18n.tr("overlap_label"))
+        hbox_adv.Add(self.st_overlap, flag=wx.RIGHT|wx.ALIGN_CENTER_VERTICAL, border=5)
+        self.overlap_values = [None, 2, 4, 8, 16]
+        overlap_choices = [i18n.tr("overlap_auto"), "2", "4", "8", "16"]
+        if sys.platform == 'darwin':
+            self.cb_overlap = wx.Choice(self.panel, choices=overlap_choices)
+        else:
+            self.cb_overlap = wx.ComboBox(self.panel, choices=overlap_choices, style=wx.CB_DROPDOWN | wx.CB_READONLY)
+        self.cb_overlap.SetName(i18n.tr("overlap_label"))
+        self.cb_overlap.SetToolTip(i18n.tr("overlap_tooltip"))
+        saved_ov = config.get("overlap_override", None)
+        try:
+            ov_idx = self.overlap_values.index(int(saved_ov) if saved_ov not in (None, "", 0) else None)
+        except (ValueError, TypeError):
+            ov_idx = 0
+        self.cb_overlap.SetSelection(ov_idx)
+        hbox_adv.Add(self.cb_overlap, flag=wx.ALIGN_CENTER_VERTICAL)
+
+        self.chk_tta = wx.CheckBox(self.panel, label=i18n.tr("enable_tta"))
+        self.chk_tta.SetValue(bool(config.get("enable_tta", False)))
+        self.chk_tta.SetName(i18n.tr("enable_tta"))
+        self.chk_tta.SetToolTip(i18n.tr("tta_tooltip"))
+        hbox_adv.Add(self.chk_tta, flag=wx.LEFT|wx.ALIGN_CENTER_VERTICAL, border=18)
+
+        self.st_pitch_shift = wx.StaticText(self.panel, label=i18n.tr("pitch_shift_label"))
+        hbox_adv.Add(self.st_pitch_shift, flag=wx.LEFT|wx.RIGHT|wx.ALIGN_CENTER_VERTICAL, border=18)
+        saved_pitch = config.get("pitch_shift", 0)
+        try:
+            saved_pitch_int = max(-2, min(2, int(saved_pitch)))
+        except (ValueError, TypeError):
+            saved_pitch_int = 0
+        self.sp_pitch_shift = wx.SpinCtrl(
+            self.panel,
+            value=str(saved_pitch_int),
+            min=-2,
+            max=2,
+            initial=saved_pitch_int,
+            size=(72, -1),
+        )
+        self.sp_pitch_shift.SetName(i18n.tr("pitch_shift_label"))
+        self.sp_pitch_shift.SetToolTip(i18n.tr("pitch_shift_tooltip"))
+        hbox_adv.Add(self.sp_pitch_shift, flag=wx.ALIGN_CENTER_VERTICAL)
+
+        vbox.Add(hbox_adv, flag=wx.EXPAND|wx.LEFT|wx.RIGHT|wx.TOP, border=10)
+
+        # --- Row 7b: Optional Pre-Processing (De-Limit) ---
+        hbox_pre = wx.BoxSizer(wx.HORIZONTAL)
+        self.chk_delimit = wx.CheckBox(self.panel, label=i18n.tr("enable_delimit"))
+        self.chk_delimit.SetValue(bool(config.get("enable_delimit", False)))
+        self.chk_delimit.SetName(i18n.tr("enable_delimit"))
+        self.chk_delimit.SetToolTip(i18n.tr("delimit_tooltip"))
+        hbox_pre.Add(self.chk_delimit, flag=wx.ALIGN_CENTER_VERTICAL)
+        vbox.Add(hbox_pre, flag=wx.EXPAND|wx.LEFT|wx.RIGHT|wx.TOP, border=6)
+
 
         # --- Buttons ---
         hbox5 = wx.BoxSizer(wx.HORIZONTAL)
@@ -422,6 +483,7 @@ class MainWindow(wx.Frame):
         vbox.Add(self.st_log, flag=wx.LEFT|wx.TOP, border=10)
         
         self.tc_log = wx.TextCtrl(self.panel, style=wx.TE_MULTILINE|wx.TE_READONLY|wx.HSCROLL)
+        self.tc_log.SetName(i18n.tr("logs"))
         font = wx.Font(9, wx.FONTFAMILY_TELETYPE, wx.FONTSTYLE_NORMAL, wx.FONTWEIGHT_NORMAL)
         self.tc_log.SetFont(font)
         vbox.Add(self.tc_log, proportion=1, flag=wx.EXPAND|wx.ALL, border=10)
@@ -570,14 +632,19 @@ class MainWindow(wx.Frame):
     def UpdateLabels(self):
         self.SetTitle(f"{i18n.tr('app_title')} v{__version__}")
         self.st1.SetLabel(i18n.tr("input_audio"))
+        self.tc_input.SetName(i18n.tr("input_audio"))
         self.btn_input.SetLabel(i18n.tr("browse"))
         self.btn_input_dir.SetLabel(i18n.tr("browse_folder"))
         self.st2.SetLabel(i18n.tr("output_dir"))
+        self.tc_output.SetName(i18n.tr("output_dir"))
         self.btn_output.SetLabel(i18n.tr("browse"))
         self.st3.SetLabel(i18n.tr("model"))
+        self.cb_model.SetName(i18n.tr("model"))
         self.chk_ensemble.SetLabel(i18n.tr("enable_ensemble"))
         self.st_model_2.SetLabel(i18n.tr("secondary_model"))
+        self.cb_model_2.SetName(i18n.tr("secondary_model"))
         self.st_ens_algo.SetLabel(i18n.tr("ensemble_algorithm"))
+        self.cb_ens_algo.SetName(i18n.tr("ensemble_algorithm"))
         self.cb_ens_algo.SetToolTip(i18n.tr("ensemble_algorithm_tooltip"))
         self.chk_gpu.SetLabel(i18n.tr("use_gpu"))
         self.chk_remove_numbers.SetLabel(i18n.tr("remove_leading_numbers"))
@@ -589,6 +656,7 @@ class MainWindow(wx.Frame):
             self.cb_silent_threshold.SetName(i18n.tr("silent_stem_threshold_name"))
             self.cb_silent_threshold.SetHelpText(i18n.tr("silent_stem_threshold_name"))
         self.st_format.SetLabel(i18n.tr("output_format"))
+        self.cb_format.SetName(i18n.tr("output_format"))
         self._update_quality_combo(self.cb_format.GetStringSelection())
         self.chk_preview.SetLabel(i18n.tr("enable_preview"))
         
@@ -596,6 +664,7 @@ class MainWindow(wx.Frame):
         self.cb_preview_mode.Clear()
         self.cb_preview_mode.Append(i18n.tr("preview_first_30"))
         self.cb_preview_mode.Append(i18n.tr("preview_final_30"))
+        self.cb_preview_mode.SetName(i18n.tr("preview_mode_label"))
         if current_selection == wx.NOT_FOUND:
             self.cb_preview_mode.SetSelection(0)
         else:
@@ -603,10 +672,35 @@ class MainWindow(wx.Frame):
             
         self.chk_chunk.SetLabel(i18n.tr("chunk_enable"))
         self.st_chunk_dur.SetLabel(i18n.tr("chunk_duration_label"))
+        self.cb_chunk.SetName(i18n.tr("chunk_duration_label"))
+
+        if hasattr(self, 'st_overlap'):
+            self.st_overlap.SetLabel(i18n.tr("overlap_label"))
+            ov_sel = self.cb_overlap.GetSelection()
+            self.cb_overlap.Clear()
+            for item in [i18n.tr("overlap_auto"), "2", "4", "8", "16"]:
+                self.cb_overlap.Append(item)
+            self.cb_overlap.SetSelection(0 if ov_sel == wx.NOT_FOUND else ov_sel)
+            self.cb_overlap.SetName(i18n.tr("overlap_label"))
+            self.cb_overlap.SetToolTip(i18n.tr("overlap_tooltip"))
+        if hasattr(self, 'chk_tta'):
+            self.chk_tta.SetLabel(i18n.tr("enable_tta"))
+            self.chk_tta.SetName(i18n.tr("enable_tta"))
+            self.chk_tta.SetToolTip(i18n.tr("tta_tooltip"))
+        if hasattr(self, 'st_pitch_shift'):
+            self.st_pitch_shift.SetLabel(i18n.tr("pitch_shift_label"))
+            self.sp_pitch_shift.SetName(i18n.tr("pitch_shift_label"))
+            self.sp_pitch_shift.SetToolTip(i18n.tr("pitch_shift_tooltip"))
+        if hasattr(self, 'chk_delimit'):
+            self.chk_delimit.SetLabel(i18n.tr("enable_delimit"))
+            self.chk_delimit.SetName(i18n.tr("enable_delimit"))
+            self.chk_delimit.SetToolTip(i18n.tr("delimit_tooltip"))
+
         self.btn_start.SetLabel(i18n.tr("start_separation"))
         self.btn_stop.SetLabel(i18n.tr("stop"))
         self.btn_play_stem.SetLabel(i18n.tr("play_stem"))
         self.st_log.SetLabel(i18n.tr("logs"))
+        self.tc_log.SetName(i18n.tr("logs"))
         
         self.cb_model.SetToolTip(i18n.tr("model_tooltip"))
         self.cb_model.UpdateSearchLabel()
@@ -619,7 +713,16 @@ class MainWindow(wx.Frame):
         if hasattr(self, "btn_add_preset") and self.btn_add_preset:
             self.btn_add_preset.SetLabel(i18n.tr("preset_btn_create"))
             self.btn_add_preset.SetToolTip(i18n.tr("preset_add_tooltip"))
+        if hasattr(self, "btn_import_preset") and self.btn_import_preset:
+            self.btn_import_preset.SetLabel(i18n.tr("preset_btn_import"))
+            self.btn_import_preset.SetName(i18n.tr("preset_import_tooltip"))
+            self.btn_import_preset.SetToolTip(i18n.tr("preset_import_tooltip"))
+        if hasattr(self, "btn_export_preset") and self.btn_export_preset:
+            self.btn_export_preset.SetLabel(i18n.tr("preset_btn_export"))
+            self.btn_export_preset.SetName(i18n.tr("preset_export_tooltip"))
+            self.btn_export_preset.SetToolTip(i18n.tr("preset_export_tooltip"))
         if hasattr(self, "btn_delete_preset") and self.btn_delete_preset:
+            self.btn_delete_preset.SetName(i18n.tr("preset_delete_tooltip"))
             self.btn_delete_preset.SetToolTip(i18n.tr("preset_delete_tooltip"))
             
         old_sel = self.cb_preset.GetSelection()
@@ -722,6 +825,12 @@ class MainWindow(wx.Frame):
         out_format = self.cb_format.GetStringSelection()
         quality_val = self.cb_quality.GetStringSelection()
         
+        ov_idx = self.cb_overlap.GetSelection()
+        overlap_override = self.overlap_values[ov_idx] if ov_idx != wx.NOT_FOUND else None
+        enable_tta = self.chk_tta.GetValue()
+        pitch_shift = max(-2, min(2, int(self.sp_pitch_shift.GetValue())))
+        enable_delimit = self.chk_delimit.GetValue()
+
         config.set_many({
             "output_dir": output_dir,
             "model_1": display_name_1,
@@ -742,6 +851,10 @@ class MainWindow(wx.Frame):
             "chunk_size_idx": self.cb_chunk.GetSelection(),
             "enable_preview": self.chk_preview.GetValue(),
             "preview_mode": "final" if self.cb_preview_mode.GetSelection() == 1 else "first",
+            "overlap_override": overlap_override,
+            "enable_tta": enable_tta,
+            "pitch_shift": pitch_shift,
+            "enable_delimit": enable_delimit,
         })
 
         if not input_string:
@@ -805,6 +918,22 @@ class MainWindow(wx.Frame):
 
         def _download_and_launch():
             """Background thread: resolves/downloads models, then starts SeparationThread."""
+            if enable_delimit:
+                is_delimit_only = (
+                    not preset_config
+                    and not use_ensemble
+                    and os.path.basename(model_name or "").lower() == "becruily_delimit.ckpt"
+                )
+                if not is_delimit_only:
+                    dm = self.model_manager.resolve_and_download(
+                        "becruily_delimit.ckpt", logger_cb, progress_cb, stop_event=self._cancel_event
+                    )
+                    if not dm or self._cancel_event.is_set():
+                        if self._cancel_event.is_set():
+                            wx.CallAfter(self.tc_log.AppendText, (i18n.tr("msg_cancelled") or "Cancelled.") + "\n")
+                        _abort()
+                        return
+
             if preset_config:
                 resolved_models = []
                 step_idx = 1
@@ -848,7 +977,11 @@ class MainWindow(wx.Frame):
                         enable_preview=enable_preview,
                         preview_mode=preview_mode,
                         bit_depth=bit_depth,
-                        bitrate=bitrate
+                        bitrate=bitrate,
+                        overlap_override=overlap_override,
+                        enable_tta=enable_tta,
+                        pitch_shift=pitch_shift,
+                        enable_delimit=enable_delimit
                     )
                     self.worker.start()
                 wx.CallAfter(_start_preset)
@@ -894,7 +1027,11 @@ class MainWindow(wx.Frame):
                     enable_preview=enable_preview,
                     preview_mode=preview_mode,
                     bit_depth=bit_depth,
-                    bitrate=bitrate
+                    bitrate=bitrate,
+                    overlap_override=overlap_override,
+                    enable_tta=enable_tta,
+                    pitch_shift=pitch_shift,
+                    enable_delimit=enable_delimit
                 )
                 self.worker.start()
             wx.CallAfter(_start_standard)
